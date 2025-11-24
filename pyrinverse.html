@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Methode Pyramidale Inversee</title>
+<style>
+body {
+font-family: sans-serif;
+background-color: #f4f4f9;
+color: #333;
+line-height: 1.6;
+margin: 0;
+padding: 20px;
+}
+
+.conteneur {
+max-width: 900px;
+margin: 0 auto;
+background: #fff;
+padding: 30px;
+border-radius: 8px;
+box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+}
+
+h1 {
+color: #0056b3;
+text-align: center;
+margin-bottom: 20px;
+border-bottom: 2px solid #eee;
+padding-bottom: 10px;
+}
+
+h2 {
+margin-top: 25px;
+color: #333;
+border-bottom: 1px solid #ddd;
+padding-bottom: 5px;
+font-size: 1.5em;
+}
+
+.definition {
+background-color: #e6f7ff;
+border-left: 5px solid #007bff;
+padding: 15px;
+margin-bottom: 25px;
+border-radius: 4px;
+font-size: 0.95em;
+}
+
+fieldset {
+border: 1px solid #ccc;
+padding: 20px;
+margin-bottom: 25px;
+border-radius: 6px;
+}
+
+legend {
+font-weight: bold;
+color: #333;
+padding: 0 10px;
+}
+
+label {
+display: block;
+margin-top: 15px;
+margin-bottom: 5px;
+font-weight: 600;
+}
+
+input[type="number"],
+select {
+width: 100%;
+padding: 10px;
+margin-bottom: 15px;
+border: 1px solid #ddd;
+border-radius: 4px;
+box-sizing: border-box;
+}
+
+button {
+background-color: #28a745;
+color: white;
+padding: 10px 20px;
+border: none;
+border-radius: 4px;
+cursor: pointer;
+font-size: 1em;
+margin-top: 10px;
+width: 100%;
+}
+
+button:hover {
+background-color: #218838;
+}
+
+.cache {
+display: none;
+}
+
+/* Tableau de resultats */
+#tableau-programme {
+width: 100%;
+border-collapse: collapse;
+margin-top: 15px;
+font-size: 0.9em;
+}
+
+#tableau-programme th,
+#tableau-programme td {
+border: 1px solid #ddd;
+padding: 12px 8px;
+text-align: center;
+vertical-align: middle;
+}
+
+#tableau-programme thead th {
+background-color: #007bff;
+color: white;
+font-weight: bold;
+}
+
+#tableau-programme tbody tr:nth-child(even) {
+background-color: #f9f9f9;
+}
+
+/* Style specifique pour la case de recuperation fusionnee */
+.recuperation-cell {
+width: 120px;
+font-weight: bold;
+background-color: #e9ecef !important; /* Important pour ecraser le nth-child */
+}
+</style>
+</head>
+<body>
+<div class="conteneur">
+<h1>Methode Pyramidale Inversee</h1>
+<p class="definition">
+La **methode pyramidale inversee** est une technique d'entrainement de **musculation** qui consiste a commencer votre serie avec la **charge la plus lourde** (et le moins de repetitions) puis a **diminuer progressivement** la charge tout en **augmentant les repetitions** au fil des series. Cela permet de travailler la **force** au debut, puis l'**endurance musculaire**.
+</p>
+
+<form id="formulaire-pyramide">
+<fieldset>
+<legend>Informations de Base</legend>
+<label for="rep-max">Quelle est votre repetition maximale (1RM) ? (kg)</label>
+<input type="number" id="rep-max" value="0" min="0" required>
+
+<label for="utilisation-barre">Utilisez vous une barre en fer (hors poulies) ?</label>
+<select id="utilisation-barre" onchange="togglePoidsBarre()">
+<option value="non">Non</option>
+<option value="oui">Oui</option>
+</select>
+
+<div id="section-poids-barre" class="cache">
+<label for="poids-barre">Quel est le poids de la barre utilisee ? (kg)</label>
+<select id="poids-barre">
+<option value="2">2 kg</option>
+<option value="6">6 kg</option>
+<option value="8">8 kg</option>
+<option value="9">9 kg</option>
+<option value="11">11 kg</option>
+</select>
+</div>
+
+<label for="programme">Quel programme d'entrainement suivez vous ?</label>
+<select id="programme">
+<option value="" disabled selected>Selectionner...</option>
+<option value="tonification">Tonification</option>
+<option value="volume">Volume</option>
+</select>
+
+<button type="button" onclick="calculerProgramme()">CALCULER LA CHARGE</button>
+</fieldset>
+</form>
+
+<div id="resultats" class="cache">
+<h2>Programme d'entrainement</h2>
+<table id="tableau-programme">
+<thead>
+<tr>
+<th>Numero de serie</th>
+<th>Pourcentage de charge</th>
+<th>Nombre de repetitions</th>
+<th>Charge totale a soulever (kg)</th>
+<th id="entete-disques">Disques a utiliser (kg)</th>
+<th id="entete-recuperation" rowspan="6">Temps de recuperation</th>
+</tr>
+</thead>
+<tbody id="corps-tableau">
+</tbody>
+</table>
+</div>
+</div>
+<script>
+// Fonction pour afficher/masquer la section du poids de la barre
+function togglePoidsBarre() {
+const utilisationBarre = document.getElementById('utilisation-barre').value;
+const sectionPoidsBarre = document.getElementById('section-poids-barre');
+
+if (utilisationBarre === 'oui') {
+sectionPoidsBarre.classList.remove('cache');
+} else {
+sectionPoidsBarre.classList.add('cache');
+}
+}
+
+// Fonction pour trouver la meilleure combinaison de disques
+function trouverDisques(poidsNecessaire) {
+// Disques disponibles (decroissant comme demande)
+const disques = [10, 5, 3, 2.5, 2, 1, 0.5];
+const resultatDisques = {};
+let poidsRestant = poidsNecessaire;
+
+for (const disque of disques) {
+// On divise par 2 car on met un disque de chaque cote de la barre
+const nbDisquesParCote = Math.floor((poidsRestant / 2) / disque);
+
+if (nbDisquesParCote > 0) {
+const nbDisquesTotal = nbDisquesParCote * 2;
+
+resultatDisques[disque] = nbDisquesTotal;
+poidsRestant -= nbDisquesTotal * disque;
+}
+}
+
+// Formatter le resultat pour l'affichage dans le tableau
+let affichage = '';
+for (const [poids, quantite] of Object.entries(resultatDisques)) {
+// Afficher 'X x Poids kg' pour le nombre total de disques
+affichage += `${quantite} x ${poids} kg<br>`;
+}
+
+return affichage || 'Aucun disque';
+}
+
+// Fonction principale pour calculer le programme
+function calculerProgramme() {
+const repMax = parseFloat(document.getElementById('rep-max').value) || 0;
+const programmeChoisi = document.getElementById('programme').value;
+const utilisationBarre = document.getElementById('utilisation-barre').value;
+const poidsBarre = utilisationBarre === 'oui' ? parseFloat(document.getElementById('poids-barre').value) : 0;
+const resultatsDiv = document.getElementById('resultats');
+const corpsTableau = document.getElementById('corps-tableau');
+
+if (repMax <= 0 || programmeChoisi === '') {
+alert("Veuillez entrer une repetition maximale (1RM) valide et choisir un programme.");
+resultatsDiv.classList.add('cache');
+return;
+}
+
+resultatsDiv.classList.remove('cache');
+corpsTableau.innerHTML = ''; // Nettoyer le tableau precedent
+
+let series = [];
+let tempsRecuperation = '';
+
+// Definition des parametres selon le programme
+if (programmeChoisi === 'volume') {
+series = [
+{ serie: 'serie 1', pourcentage: 0.85, repetitions: 8 },
+{ serie: 'serie 2', pourcentage: 0.80, repetitions: 'superieur a la serie 1' },
+{ serie: 'serie 3', pourcentage: 0.75, repetitions: 'superieur a la serie 2' },
+{ serie: 'serie 4', pourcentage: 0.80, repetitions: 'identique a la serie 2' },
+{ serie: 'serie 5', pourcentage: 0.85, repetitions: 'identique a la serie 1' }
+];
+tempsRecuperation = '1 minutes 30 secondes';
+
+} else if (programmeChoisi === 'tonification') {
+series = [
+{ serie: 'serie 1', pourcentage: 0.60, repetitions: 20 },
+{ serie: 'serie 2', pourcentage: 0.55, repetitions: 'superieur a la serie 1' },
+{ serie: 'serie 3', pourcentage: 0.50, repetitions: 'superieur a la serie 2' },
+{ serie: 'serie 4', pourcentage: 0.55, repetitions: 'identique a la serie 2' },
+{ serie: 'serie 5', pourcentage: 0.60, repetitions: 'identique a la serie 1' }
+];
+tempsRecuperation = 'inferieur a 45 secondes';
+}
+
+// Affichage des disques
+const enteteDisques = document.getElementById('entete-disques');
+enteteDisques.style.display = utilisationBarre === 'oui' ? '' : 'none';
+
+// Remplissage du tableau
+series.forEach((s, index) => {
+const newRow = corpsTableau.insertRow();
+
+// ARRONDISSEMENT A L'UNITE ICI
+const chargeTotale = Math.round(repMax * s.pourcentage);
+
+let affichageDisques = '';
+
+// Colonne 1 : Numero de serie
+newRow.insertCell().textContent = s.serie;
+
+// Colonne 2 : Pourcentage de charge
+newRow.insertCell().textContent = `${(s.pourcentage * 100).toFixed(0)}%`;
+
+// Colonne 3 : Nombre de repetitions (Contrainte: 8 et 20 en chiffre, le reste en donnees litterales)
+let repetitionsCell = newRow.insertCell();
+if (s.repetitions === 8 || s.repetitions === 20) {
+repetitionsCell.textContent = s.repetitions; // 8 ou 20 en chiffre
+} else {
+repetitionsCell.textContent = s.repetitions; // Donnees litterales
+}
+
+// Colonne 4 : Charge totale a soulever (ARRONDI)
+newRow.insertCell().textContent = chargeTotale.toFixed(0);
+
+// Colonne 5 : Disques a utiliser (conditionnel)
+if (utilisationBarre === 'oui') {
+const poidsDisquesAAjouter = Math.max(0, chargeTotale - poidsBarre);
+affichageDisques = trouverDisques(poidsDisquesAAjouter);
+const disquesCell = newRow.insertCell();
+disquesCell.innerHTML = affichageDisques;
+disquesCell.style.width = '25%';
+}
+
+// Colonne 6 : Temps de recuperation (fusionnee si c'est la premiere ligne)
+if (index === 0) {
+const recuperationCell = newRow.insertCell();
+recuperationCell.rowSpan = series.length; // Fusionner pour toutes les lignes
+recuperationCell.textContent = tempsRecuperation;
+recuperationCell.classList.add('recuperation-cell');
+recuperationCell.style.width = '100px';
+}
+});
+}
+
+// Initialisation des listeners au chargement de la page
+document.addEventListener('DOMContentLoaded', () => {
+// Attache la fonction togglePoidsBarre au changement du select de la barre
+document.getElementById('utilisation-barre').addEventListener('change', togglePoidsBarre);
+// Initialiser l'affichage de la barre au chargement
+togglePoidsBarre();
+});
+</script>
+</body>
+</html>
